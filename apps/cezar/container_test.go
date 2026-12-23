@@ -58,8 +58,12 @@ func run(t *testing.T, c testcontainers.Container, command string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func bakeVersion(t *testing.T, name string) string {
+// wantVersion returns the version the build used: the environment overrides docker-bake.hcl.
+func wantVersion(t *testing.T, name string) string {
 	t.Helper()
+	if version := os.Getenv(name); version != "" {
+		return version
+	}
 	bake, err := os.ReadFile("docker-bake.hcl")
 	require.NoError(t, err)
 	match := regexp.MustCompile(`variable "` + name + `" \{[^}]*default = "([^"]+)"`).FindSubmatch(bake)
@@ -79,9 +83,13 @@ func TestCezar(t *testing.T) {
 		"@anthropic-ai/claude-code": "CLAUDE_CODE_VERSION",
 		"@openai/codex":             "CODEX_VERSION",
 	} {
-		t.Run(pkg+" matches docker-bake.hcl", func(t *testing.T) {
+		t.Run(pkg+" has the requested version", func(t *testing.T) {
+			want := wantVersion(t, variable)
+			if want == "latest" {
+				t.Skipf("%s is not pinned", variable)
+			}
 			got := run(t, c, `node -p "require('/usr/local/lib/node_modules/`+pkg+`/package.json').version"`)
-			require.Equal(t, bakeVersion(t, variable), got)
+			require.Equal(t, want, got)
 		})
 	}
 

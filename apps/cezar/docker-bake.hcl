@@ -3,14 +3,13 @@ variable "CEZAR_VERSION" {
   default = "0.15.0"
 }
 
+// CI sets the agent versions from versions.sh.
 variable "CLAUDE_CODE_VERSION" {
-  // renovate: datasource=npm depName=@anthropic-ai/claude-code
-  default = "2.1.296"
+  default = "latest"
 }
 
 variable "CODEX_VERSION" {
-  // renovate: datasource=npm depName=@openai/codex
-  default = "0.162.1"
+  default = "latest"
 }
 
 variable "GIT_SHA" {

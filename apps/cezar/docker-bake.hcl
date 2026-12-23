@@ -1,6 +1,6 @@
 variable "CEZAR_VERSION" {
   // renovate: datasource=npm depName=@open-mercato/cezar
-  default = "0.15.0"
+  default = "0.20.0"
 }
 
 // CI sets the agent versions from versions.sh.

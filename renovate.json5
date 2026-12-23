@@ -10,5 +10,27 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\nARG \\S+=(?<currentValue>\\S+)",
       ],
     },
+    {
+      customType: "regex",
+      description: "Bake variables annotated with a renovate comment",
+      managerFilePatterns: ["/(^|/)docker-bake\\.hcl$/"],
+      matchStrings: [
+        "// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\n\\s+default\\s+= \"(?<currentValue>[^\"]+)\"",
+      ],
+    },
+  ],
+  packageRules: [
+    {
+      description: "Auto-merge cezar and its agents once the image tests pass",
+      matchFileNames: ["apps/cezar/docker-bake.hcl"],
+      matchPackageNames: ["@open-mercato/cezar", "@anthropic-ai/claude-code", "@openai/codex"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "cezar agents",
+      minimumReleaseAge: "3 days",
+      automerge: true,
+      automergeType: "pr",
+      // GitHub's own auto-merge does not wait for checks without branch protection.
+      platformAutomerge: false,
+    },
   ],
 }

@@ -5,12 +5,10 @@ FROM docker.io/jdxcode/mise:2026.10.8@sha256:b720f506c21a6bf5f733a3b1cd04361617a
 
 FROM docker.io/library/node:24.21.0-trixie-slim@sha256:173f125896c3b47ddf056734c7ea789d04595a6a08769a8f78e0df642781fb66
 
-# renovate: datasource=npm depName=@open-mercato/cezar
-ARG CEZAR_VERSION=0.15.0
-# renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.296
-# renovate: datasource=npm depName=@openai/codex
-ARG CODEX_VERSION=0.162.1
+# Set in docker-bake.hcl.
+ARG CEZAR_VERSION
+ARG CLAUDE_CODE_VERSION
+ARG CODEX_VERSION
 # renovate: datasource=npm depName=mongosh
 ARG MONGOSH_VERSION=2.13.0
 

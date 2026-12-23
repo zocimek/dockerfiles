@@ -1,0 +1,128 @@
+---
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find changed apps
+        id: apps
+        env:
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          all=$(ls apps)
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            selected=$all
+          else
+            files=$(git diff --name-only "$BEFORE" HEAD)
+            if grep -qE '^(go\.(mod|sum)|\.github/workflows/build\.yaml)$' <<<"$files"; then
+              selected=$all
+            else
+              changed=$(sed -n 's#^apps/\([^/]*\)/.*#\1#p' <<<"$files" | sort -u)
+              selected=$(comm -12 <(sort <<<"$all") <(echo "$changed"))
+            fi
+          fi
+          echo "apps=$(jq -Rnc '[inputs | select(length > 0)]' <<<"$selected")" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.app }}
+    needs: prepare
+    if: ${{ needs.prepare.outputs.apps != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    concurrency:
+      group: build-${{ matrix.app }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      GIT_SHA: ${{ github.sha }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+
+      - name: Resolve versions
+        run: |
+          set -euo pipefail
+          script="apps/${{ matrix.app }}/versions.sh"
+          if [ -x "$script" ]; then
+            versions=$("$script")
+            echo "$versions" | tee -a "$GITHUB_ENV"
+          fi
+
+      - name: Build image for testing
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: ./apps/${{ matrix.app }}
+          targets: image-local
+          set: |
+            *.cache-from=type=gha,scope=${{ matrix.app }}
+            *.cache-to=type=gha,scope=${{ matrix.app }},mode=max
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        env:
+          TEST_IMAGE: ${{ matrix.app }}:local
+        run: go test -v "./apps/${{ matrix.app }}/..."
+
+      - name: Login to GHCR
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: ./apps/${{ matrix.app }}
+          targets: image-push
+          set: |
+            *.cache-from=type=gha,scope=${{ matrix.app }}
+
+  success:
+    name: Build success
+    needs: [prepare, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job passed or was skipped
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1

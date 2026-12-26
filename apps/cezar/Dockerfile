@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 FROM docker.io/library/docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker-cli
-FROM docker.io/jdxcode/mise:2026.12.15@sha256:a91c955b883f6ea1f24d595685e2e5d5b59e5c664b90fa9145f309e596ce16e2 AS mise
+FROM docker.io/jdxcode/mise:2026.12.19@sha256:8e23abcdcdf40603b71e82b49dd31b6f139e5a62b8fb669cfda07e4a121693f1 AS mise
 
 FROM docker.io/library/node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
@@ -10,7 +10,7 @@ ARG CEZAR_VERSION
 ARG CLAUDE_CODE_VERSION
 ARG CODEX_VERSION
 # renovate: datasource=npm depName=mongosh
-ARG MONGOSH_VERSION=2.14.3
+ARG MONGOSH_VERSION=2.14.4
 
 ENV LANG=C.UTF-8 \
     TZ=Europe/Warsaw \

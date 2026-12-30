@@ -37,5 +37,10 @@
       // GitHub's own auto-merge does not wait for checks without branch protection.
       platformAutomerge: false,
     },
+    {
+      description: "homebox-mcp: uv.lock excludes releases younger than 7 days",
+      matchFileNames: ["apps/homebox-mcp/pyproject.toml"],
+      minimumReleaseAge: "8 days",
+    },
   ],
 }

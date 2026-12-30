@@ -8,6 +8,7 @@ Each image lives in `apps/<image>/` with a `Dockerfile`, a `docker-bake.hcl` tha
 | Image | Path | Purpose |
 |---|---|---|
 | `ghcr.io/zocimek/cezar` | [`apps/cezar/`](apps/cezar) | [cezar](https://github.com/open-mercato/cezar) cockpit with Claude Code, Codex and a mise-managed toolchain |
+| `ghcr.io/zocimek/homebox-mcp` | [`apps/homebox-mcp/`](apps/homebox-mcp) | [homebox-mcp](https://github.com/dgahagan/homebox-mcp) from PyPI, an MCP server for Homebox |
 
 ## cezar
 
@@ -25,10 +26,20 @@ days old ([`versions.sh`](apps/cezar/versions.sh)). To update them without a new
 gh workflow run build.yaml -R zocimek/dockerfiles
 ```
 
+## homebox-mcp
+
+The version lives only in [`pyproject.toml`](apps/homebox-mcp/pyproject.toml), locked with hashes in `uv.lock`;
+[`versions.sh`](apps/homebox-mcp/versions.sh) turns it into the image tag. Renovate updates wait for review: read the
+upstream diff first, because a new version can change what the tools do.
+
+The test fails when a tool in its `requiredTools` list is missing.
+
 ## Build and test locally
 
 ```bash
 export $(apps/cezar/versions.sh)
 (cd apps/cezar && GITHUB_TOKEN=$(gh auth token) docker buildx bake)
-go test -v ./apps/cezar/...
+go test -count=1 -v ./apps/cezar/...
 ```
+
+For another image, replace `cezar`; only cezar needs `GITHUB_TOKEN`.

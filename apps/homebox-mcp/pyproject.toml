@@ -1,0 +1,9 @@
+[project]
+name = "homebox-mcp-image"
+version = "0"
+requires-python = ">=3.14"
+dependencies = ["homebox-mcp==1.5.1"]
+
+[tool.uv]
+package = false
+exclude-newer = "7 days"
